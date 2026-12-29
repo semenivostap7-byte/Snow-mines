@@ -95,8 +95,8 @@ if(page==='crash'){draw();if(!cr.cashed)bubble('Літак впав на ×'+cr.
 function startCrash(){if(cr&&!cr.over)return;if(bet>S.bal)return bubble('Не вистачає зірок. Натисни баланс угорі.');S.bal-=bet;S.spent+=bet;say('');
 cr={bet,point:crashPoint(),t:Date.now(),over:false,cashed:0};draw();cr.timer=setInterval(()=>{const m=flyM();if(m>=cr.point)endCrash();else paint(m)},50)}
 function cashCrash(){if(!cr||cr.over||cr.cashed)return;const m=flyM();if(m>=cr.point)return endCrash();cr.cashed=m;const w=Math.floor(cr.bet*m);S.bal+=w;record('crash',m);draw();say('Виграш '+w+' ⭐')}
-const CHANNEL=''; // юзернейм каналу без @
-const BOT=''; // юзернейм бота без @
+const CHANNEL='ultrastare';
+const BOT='Ultragifter_bot';
 let tab='up',srv={},ranks={};
 const tgw=()=>window.Telegram&&Telegram.WebApp;
 const call=(path,extra)=>{const t=tgw();if(!API||!t||!t.initData)return Promise.reject();return fetch(API+path,{method:'POST',body:JSON.stringify({initData:t.initData,...extra})}).then(r=>{if(!r.ok)throw 0;return r.json()})};
