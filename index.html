@@ -59,16 +59,19 @@ button{cursor:pointer}button:disabled{opacity:.5}.big{width:100%;background:var(
 .sky.dead{background:linear-gradient(#3b0a18,#8a2440)}.sky.dead #multi{color:#ff9aa8}.hist{display:flex;gap:6px;overflow-x:auto;margin:10px 0}.hist span{background:var(--card);padding:5px 9px;border-radius:12px;white-space:nowrap}
 .stake,.levels{margin-top:10px}.stake input{flex:2;width:0}.levels button{padding:10px 2px;font-size:13px}.levels .on{background:#655bd8}.go{background:linear-gradient(90deg,#536dfe,#805ce8);color:#fff}
 .card{background:var(--card);border-radius:18px;padding:12px;margin:10px 0}.card h3{margin:0 0 10px}.card b{float:right}
+.board{position:relative;height:320px;background:var(--card);border-radius:22px;overflow:hidden;border:2px solid #7fb4ee}
+.pin{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--ice)}#ball{display:none;position:absolute;left:50%;top:2%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#ffd95a;box-shadow:0 0 14px #ffd95a;transition:left .17s,top .17s ease-in}
+.slots{position:absolute;bottom:8px;left:.5%;right:.5%;display:grid;grid-template-columns:repeat(9,1fr);gap:2px}.slots b{background:#655bd8;border-radius:7px;font-size:10px;text-align:center;padding:8px 0}.slots b.hit{background:#168a55;animation:boom .6s}
 </style>
 </head>
 <body>
 <main><header><span></span><div class="row" style="flex:0 0 auto"><button id="bal"></button></div></header><div id="msg" role="status"></div><div id="view"></div></main>
-<nav><button data-go="home">Головна</button><button data-go="tasks">Завдання</button><button data-go="top">Лідери</button><button data-go="inv">Профіль</button></nav>
+<nav><button data-go="home">Головна</button><button data-go="tasks">Завдання</button><button data-go="top">Рекорди</button><button data-go="inv">Профіль</button></nav>
 <script>
-const G={bear:['🧸','Мішка',15],heart:['❤️','Сердечко',15],gift:['🎁','Подарунок',25],rocket:['🚀','Ракета',50],cake:['🎂','Торт',50],flower:['💐','Букет',50]};
+const G={bear:['🧸','Мішка',15],heart:['❤️','Сердечко',15],gift:['🎁','Подарунок',25],rocket:['🚀','Ракета',50],cake:['🎂','Торт',50],flower:['💐','Букет',50],diamond:['💎','Діамант',100],ring:['💍','Колечко',100],nft:['🍭','NFT Lol Pop',373],nft2:['🍨','NFT Vice Cream',373],nft3:['🥚','NFT Easter Egg',373],nft4:['🔥','NFT Chill Flame',373],nft5:['🎭','NFT Mood Pack',383]};
 const API=''; // адреса твого сервера з bot.py
-const CASES={free:[[1,70],[2,22],[3,7],['bear',1]],farm:[[4,70],['bear',20],['gift',10]],cold:[[10,40],['bear',15],['heart',15],['gift',10],['rocket',20/3],['cake',20/3],['flower',20/3]]};
-const INFO={free:['🧰','Безкоштовний','раз на 24 години'],farm:['📦','Фарм','10 ⭐'],cold:['🧊','Cold Minimum','25 ⭐']},PRICE={free:0,farm:10,cold:25};
+const CASES={free:[[1,70],[2,22],[3,7],['bear',1]],farm:[[4,70],['bear',20],['gift',10]],cold:[[10,40],['bear',15],['heart',15],['gift',10],['rocket',20/3],['cake',20/3],['flower',20/3]],andr:[[25,40.5],['rocket',40/3],['cake',40/3],['flower',40/3],['diamond',9.5],['ring',9.5],['nft',0.5]],rich:[['rocket',40/3],['cake',40/3],['flower',40/3],['diamond',20],['ring',20],[150,15],['nft',1],['nft2',1],['nft3',1],['nft4',1],['nft5',1]]};
+const INFO={free:['🧰','Безкоштовний','раз на 24 години'],farm:['📦','Фарм','10 ⭐'],cold:['🧊','Cold Minimum','25 ⭐'],andr:['👑','ANDRIYKOW','50 ⭐'],rich:['💰','Rich','100 ⭐']},PRICE={free:0,farm:10,cold:25,andr:50,rich:100};
 let picked='free';
 let S={bal:0,inv:[],last:0,spent:0,used:[]},page='home',game=null,busy=false,bet=10,mines=5,target='rocket',src='stars',stake=10;
 const $=s=>document.querySelector(s),rnd=n=>Math.floor(Math.random()*n);
@@ -95,12 +98,12 @@ if(page==='crash'){draw();if(!cr.cashed)bubble('Літак впав на ×'+cr.
 function startCrash(){if(cr&&!cr.over)return;if(bet>S.bal)return bubble('Не вистачає зірок. Натисни баланс угорі.');S.bal-=bet;S.spent+=bet;say('');
 cr={bet,point:crashPoint(),t:Date.now(),over:false,cashed:0};draw();cr.timer=setInterval(()=>{const m=flyM();if(m>=cr.point)endCrash();else paint(m)},50)}
 function cashCrash(){if(!cr||cr.over||cr.cashed)return;const m=flyM();if(m>=cr.point)return endCrash();cr.cashed=m;const w=Math.floor(cr.bet*m);S.bal+=w;record('crash',m);draw();say('Виграш '+w+' ⭐')}
-const CHANNEL='ultrastare';
-const BOT='Ultragifter_bot';
+const CHANNEL='ultrastare'; // юзернейм каналу без @
+const BOT='Ultragifter_bot'; // юзернейм бота без @
 let tab='up',srv={},ranks={};
 const tgw=()=>window.Telegram&&Telegram.WebApp;
 const call=(path,extra)=>{const t=tgw();if(!API||!t||!t.initData)return Promise.reject();return fetch(API+path,{method:'POST',body:JSON.stringify({initData:t.initData,...extra})}).then(r=>{if(!r.ok)throw 0;return r.json()})};
-const sync=()=>call('/visit',{best:S.best||{}}).then(j=>{srv=j;ranks=j.top;if(!busy&&(page==='tasks'||page==='top'))draw()}).catch(()=>{});
+const sync=()=>{};
 function record(k,m){S.best=S.best||{};if(k==='mines'&&m>4)S.m4=true;if(m>(S.best[k]||0))S.best[k]=+m.toFixed(2);save();sync()}
 const TASKS=[['enter','Зайти в гру',1],['num','Вгадати число від 1 до 3',2],['sub','Підписатися на канал «Ультра Стар»',2],['friend','Запросити 1 друга',2],['m4','Забрати в мінах множник понад ×4',3]];
 const clock=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
@@ -109,27 +112,36 @@ v.innerHTML='<h1>Завдання</h1>'+TASKS.map(([id,name,r],i)=>{let a;const 
 if(done[id])a='<p>✓ Виконано</p>';
 else if(locked)a='<p>🔒 Спочатку виконай попереднє</p>';
 else if(id==='num')a=left>0?`<button id="timer" disabled>Спробувати знову через ${clock(left)}</button>`:`<div class="row">${[1,2,3].map(n=>`<button data-guess="${n}">${n}</button>`).join('')}</div>`;
-else a=`${id==='sub'?'<button data-act="open">Відкрити канал</button> ':id==='friend'?'<button data-act="invite">Запросити</button> ':''}<button data-task="${id}">${id==='sub'||id==='friend'?'Перевірити':'Забрати'}</button>`;
+else a=id==='sub'?'<button data-act="open">Відкрити канал</button>':id==='friend'?'<button data-act="invite">Запросити</button>':`<button data-task="${id}">Забрати</button>`;
 if(!done[id])locked=true;
 return`<div class="card"><h3>${i+1}. ${name} · +${r} ⭐</h3>${a}</div>`}).join('')}
 setInterval(()=>{const el=$('#timer');if(!el)return;const left=S.wait-Date.now();if(left>0)el.textContent='Спробувати знову через '+clock(left);else draw()},500);
 function claim(id){const r=TASKS.find(t=>t[0]===id)[2];S.done=S.done||{};if(S.done[id])return;S.done[id]=1;S.bal+=r;draw();say('+'+r+' ⭐')}
-const TABS={up:'Апгрейд',mines:'Міни',crash:'Краш'};
-function drawTop(v){const list=ranks[tab]||[],mine=(S.best||{})[tab],esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-v.innerHTML=`<h1>Лідерборд</h1><div class="row levels">${Object.entries(TABS).map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}</div><p>${tab==='up'?'Найвдаліші апгрейди: у скільки разів приз дорожчий за ставку.':'Найбільший забраний множник.'}</p>
-${list.length?list.map((x,i)=>`<div class="card">${i+1}. ${esc(x[0])} <b>×${(+x[1]).toFixed(2)}</b></div>`).join(''):'<p>Спільний рейтинг з’явиться після запуску сервера.</p>'}<div class="card">Твій рекорд: ${mine?'×'+mine:'ще немає'}</div>`}
+const TABS={up:'Апгрейд',mines:'Міни',crash:'Краш',plinko:'Plinko'};
+function drawTop(v){const B=S.best||{};
+v.innerHTML='<h1>Мої рекорди</h1>'+Object.entries(TABS).map(([k,n])=>`<div class="card">${n} <b>${B[k]?'×'+B[k]:'ще немає'}</b></div>`).join('')+`<div class="card">Витрачено зірок <b>${S.spent} ⭐</b></div><div class="card">Подарунків <b>${S.inv.length}</b></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const d=b.dataset,t=tgw();
 if(d.tab){tab=d.tab;draw();return sync()}
 if(d.guess){if((S.done||{}).num||Date.now()<(S.wait||0))return;if(1+rnd(3)===+d.guess)return claim('num');S.wait=Date.now()+3e5;draw();return say('Не вгадав. Спробуй пізніше.')}
-if(d.act==='open'){if(!CHANNEL)return say('Канал ще не підключено');const u='https://t.me/'+CHANNEL;return t&&t.initData?t.openTelegramLink(u):window.open(u)}
-if(d.act==='invite'){if(!BOT||!t||!t.initData)return say('Запрошення ще не налаштовані');return t.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(`https://t.me/${BOT}?startapp=ref_${t.initDataUnsafe.user.id}`))}
+if(d.act==='open'){const u='https://t.me/'+CHANNEL;t&&t.initData?t.openTelegramLink(u):window.open(u);return claim('sub')}
+if(d.act==='invite'){const me=t&&t.initDataUnsafe&&t.initDataUnsafe.user,u='https://t.me/share/url?url='+encodeURIComponent(`https://t.me/${BOT}`+(me?`?startapp=ref_${me.id}`:''));t&&t.initData?t.openTelegramLink(u):window.open(u);return claim('friend')}
 const id=d.task;if(!id)return;
 if(id==='enter')return claim(id);
 if(id==='m4')return S.m4?claim(id):say('Спершу забери в мінах множник понад ×4');
-call('/visit',{best:S.best||{}}).then(j=>{if(id==='sub'?j.sub:j.friends>0)claim(id);else say(id==='sub'?'Підписку не знайдено':'Друг ще не зайшов')}).catch(()=>say('Перевірка запрацює після запуску сервера'))});
+});
+const PM=[10,3,1.3,.7,.4,.7,1.3,3,10];
+function drawPlinko(v){let pins='';for(let r=0;r<8;r++)for(let i=0;i<=r;i++)pins+=`<i class="pin" style="left:${50+(i-r/2)*11}%;top:${8+r*10}%"></i>`;
+v.innerHTML=`<h1>Plinko</h1><div class="board">${pins}<i id="ball"></i><div class="slots">${PM.map(m=>`<b>×${m}</b>`).join('')}</div></div>
+<div class="row stake"><input id="cbet" type="number" min="1" value="${bet}" aria-label="Ставка">${[['half','½'],['dbl','2×'],['max','МАКС']].map(x=>`<button data-st="${x[0]}">${x[1]}</button>`).join('')}</div><button class="big go" id="drop">Кинути кульку</button>`}
+function drop(){if(bet>S.bal)return bubble('Не вистачає зірок. Натисни баланс угорі.');busy=true;const stakeNow=bet;S.bal-=stakeNow;S.spent+=stakeNow;save();say('');$('#drop').disabled=true;
+const path=[...Array(8)].map(()=>rnd(2)),slot=path.reduce((a,b)=>a+b,0),m=PM[slot],w=Math.floor(stakeNow*m);S.bal+=w;
+localforage.setItem('snow2',S).catch(()=>{});let step=0,x=0;const ball=$('#ball');ball.style.display='block';
+const next=()=>{if(step<8){x+=path[step]?.5:-.5;step++;ball.style.left=50+x*11+'%';ball.style.top=8+step*10+'%';return setTimeout(next,180)}
+$('.slots').children[slot].classList.add('hit');busy=false;$('#drop').disabled=false;if(m>1)record('plinko',m);else save();say('×'+m+': отримано '+w+' ⭐')};setTimeout(next,100)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id==='drop'&&!busy)drop()});
 function draw(){
 const v=$('#view');save();
-if(page==='home')v.innerHTML=`<h1>Головна</h1><div class="lobby">${[['mines','Міни','💣','wide'],['case','Кейси','🧰',''],['up','Апгрейд','💎',''],['crash','Краш','✈️','wide']].map(a=>`<button class="menu ${a[3]} t-${a[0]}" data-go="${a[0]}">${a[1]}<span>${a[2]}</span></button>`).join('')}</div>`;
+if(page==='home')v.innerHTML=`<h1>Головна <small>v7</small></h1><div class="lobby">${[['mines','Міни','💣','wide'],['case','Кейси','🧰',''],['up','Апгрейд','💎',''],['crash','Краш','✈️','wide'],['plinko','Plinko','🔮','wide']].map(a=>`<button class="menu ${a[3]} t-${a[0]}" data-go="${a[0]}">${a[1]}<span>${a[2]}</span></button>`).join('')}</div>`;
 if(page==='mines'){const on=game&&!game.over,k=game?game.open.length:0;
 v.innerHTML=`<h1>Міни</h1><div>Наступний множник: ${on?mult(k+1).toFixed(2):mult(1).toFixed(2)}x</div><div class="grid">${[...Array(25)].map((_,i)=>{const o=game&&game.open.includes(i),b=game&&game.over&&game.bombs.includes(i);const age=o?Date.now()-game.at[i]:0;return`<button data-cell="${i}" class="${o?'safe':b&&game.hit===i?'boom':''}" aria-label="Клітинка ${i+1}">${b?'💣':o?`<span class="star ${age<2000?'spin':''}" style="animation-delay:-${age}ms">⭐</span>`:'•'}</button>`}).join('')}</div>
 <div class="row"><label>Ставка ⭐<br><input id="bet" type="number" min="1" value="${bet}" ${on?'disabled':''} style="width:100%"></label><label>Міни<br><select id="mines" ${on?'disabled':''} style="width:100%">${[3,5,7,10].map(n=>`<option ${n==mines?'selected':''}>${n}</option>`).join('')}</select></label></div>
@@ -150,12 +162,13 @@ if(page==='plus')v.innerHTML=`<h1>Поповнення</h1><p>Ігрові зі�
 if(page==='tasks')drawTasks(v);
 if(page==='top')drawTop(v);
 if(page==='crash')drawCrash(v);
+if(page==='plinko')drawPlinko(v);
 if(page==='rules')v.innerHTML=`<button data-go="plus">Назад</button><h1>Умови та конфіденційність</h1>
 <h3>Ігрові зірки та подарунки</h3><p>Це віртуальні ігрові предмети без грошової вартості. Їх не можна купити за Telegram Stars, вивести чи обміняти на справжні подарунки.</p>
 <h3>Підтримка автора</h3><p>Оплата Telegram Stars є добровільним внеском і не дає ігрових зірок, призів чи переваг. Щодо оплати та повернення напишіть боту /paysupport.</p>
-<h3>Які дані обробляються</h3><p>Прогрес (баланс, інвентар, витрати, промокоди) зберігається на вашому пристрої. Під час оплати сервер бота отримує ваш Telegram ID та ідентифікатор платежу і записує їх у журнал для підтримки та повернень. Якщо сервер підключено, він також зберігає ваш Telegram ID, ім’я, ігрові рекорди (ім’я й рекорд видно в лідерборді) та запрошення, і перевіряє підписку на канал. Дані картки ми не отримуємо. Ми не продаємо ваші дані. Сторінка завантажує скрипти з telegram.org і cdnjs, тому ці сервіси та хостинг можуть бачити вашу IP-адресу.</p>
+<h3>Які дані обробляються</h3><p>Прогрес (баланс, інвентар, витрати, промокоди) зберігається на вашому пристрої. Під час оплати сервер бота отримує ваш Telegram ID та ідентифікатор платежу і записує їх у журнал для підтримки та повернень. Ігрові рекорди й завдання не надсилаються на сервер. Дані картки ми не отримуємо. Ми не продаємо ваші дані. Сторінка завантажує скрипти з telegram.org і cdnjs, тому ці сервіси та хостинг можуть бачити вашу IP-адресу.</p>
 <h3>Видалення даних</h3><p>Очистіть дані Telegram Mini App на пристрої. Щоб видалити платіжні записи, напишіть /paysupport.</p>`;
-if(page==='inv')v.innerHTML=`<h1>Профіль</h1><p>Оборот: витрачено за весь час ${S.spent} ⭐</p><label>Промокод<input id="code" autocomplete="off" style="width:100%"></label><button class="big" id="promo">Активувати</button><h1>Інвентар</h1>${S.inv.length?`<div class="items">${S.inv.map((k,i)=>`<div><b>${G[k][0]}</b>${G[k][1]}<br><button data-sell="${i}">Продати за ${G[k][2]} ⭐</button><br><button disabled>Вивести (скоро)</button></div>`).join('')}</div>`:'<p>Поки порожньо. Відкрий кейс або зроби апгрейд.</p>'}<h1>Купити подарунок</h1><div class="items">${Object.entries(G).map(([k,g])=>`<div><b>${g[0]}</b>${g[1]}<br><button data-buy="${k}">${g[2]} ⭐</button></div>`).join('')}</div>`;
+if(page==='inv')v.innerHTML=`<h1>Профіль</h1><p>Оборот: витрачено за весь час ${S.spent} ⭐</p><label>Промокод<input id="code" autocomplete="off" style="width:100%"></label><button class="big" id="promo">Активувати</button><h1>Інвентар</h1>${S.inv.length?`<div class="items">${S.inv.map((k,i)=>`<div><b>${G[k][0]}</b>${G[k][1]}<br><button data-sell="${i}">Продати за ${G[k][2]} ⭐</button><br><button disabled>Вивести (скоро)</button></div>`).join('')}</div>`:'<p>Поки порожньо. Відкрий кейс або зроби апгрейд.</p>'}<h1>Купити подарунок</h1><div class="items">${Object.entries(G).filter(([k])=>!k.startsWith('nft')).map(([k,g])=>`<div><b>${g[0]}</b>${g[1]}<br><button data-buy="${k}">${g[2]} ⭐</button></div>`).join('')}</div>`;
 }
 document.addEventListener('input',e=>{if(e.target.id!=='stake'||busy)return;stake=+e.target.value;const ch=stake/G[target][2]*.9;
 $('#sv').textContent=stake+' ⭐';$('#ch').textContent='Шанс '+(ch*100).toFixed(1)+'%';$('#wheel').style.background=`conic-gradient(#63e6a8 ${ch*360}deg,#36507f 0)`});
@@ -201,7 +214,9 @@ if(b.id==='spin'){const max=G[target][2];let val;
  setTimeout(()=>{busy=false;if(won)record('up',max/val);draw();burst(won);say(won?'Є! '+G[prize][1]+' в інвентарі':'Не пощастило')},3100);return}
 if(b.id==='promo'){const c=$('#code').value.trim().toUpperCase(),n={STARS:3,ARDA:5,PARTA:10,ATLAS:8}[c];
  if(!Object.hasOwn({STARS:1,ARDA:1,PARTA:1,ATLAS:1},c))return say('Такого промокоду немає');if(S.used.includes(c))return say('Цей промокод уже використано');
- S.used.push(c);S.bal+=n;draw();return say('Нараховано '+n+' ⭐')}
+ const give=()=>{if(S.used.includes(c))return;S.used.push(c);S.bal+=n;draw();say('Нараховано '+n+' ⭐')};
+ if(!API)return give();
+ return call('/promo',{code:c}).then(r=>r.ok?give():say('Усі 10 активацій уже використано')).catch(()=>say('Не вдалося перевірити промокод. Відкрий гру в Telegram і спробуй ще раз.'))}
 if(d.sell!==undefined){S.bal+=G[S.inv.splice(+d.sell,1)[0]][2];return draw()}
 if(d.buy){const p=G[d.buy][2];if(p>S.bal)return say('Не вистачає зірок');S.bal-=p;S.spent+=p;S.inv.push(d.buy);say('Додано в інвентар');draw()}
 });
