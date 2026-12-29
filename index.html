@@ -53,19 +53,12 @@ button{cursor:pointer}button:disabled{opacity:.5}.big{width:100%;background:var(
 .bubble.win{background:#168a55;box-shadow:0 6px 20px #63e6a899}.bubble.win:after{border-top-color:#168a55}
 .confetti{position:fixed;left:50%;top:45%;pointer-events:none;font-style:normal;animation:confetti 1.4s ease-out both}@keyframes confetti{to{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.menu,.menu span,.menu:after,.lobby .menu{animation:none}.confetti{display:none}}
-.lobby .t-jump{background:linear-gradient(135deg,#a85a09,#e0a11b)}
-.road{display:grid;grid-template-columns:repeat(4,1fr);height:330px;border-radius:22px;overflow:hidden;background:#7a8cad}
-.road i{font-style:normal}.walk{background:repeating-linear-gradient(#e8efff 0 46px,#c5d2ee 46px 50px);display:flex;flex-direction:column;justify-content:space-around;align-items:center;font-size:32px;border-right:6px solid var(--dark)}
-.walk .hen{font-size:48px;height:60px}.lane{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-around;border-right:3px dashed #dbe4f5}
-.coin{width:54px;height:54px;border-radius:50%;background:var(--dark);display:grid;place-items:center;border:4px solid #3b4d7c}.coin.got{background:#168a55}
-.hole{width:64px;height:64px;border-radius:50%;background:repeating-radial-gradient(#4a5d80 0 6px,#8ba0c4 6px 10px);display:grid;place-items:center;font-size:40px}
-.lane b{background:var(--ink);color:var(--dark);padding:6px 8px;border-radius:10px;font-size:13px}
-#hen{display:inline-block;animation:bob 1s ease-in-out infinite}#hen.jump{animation:jump .5s}#hen.hit{animation:hit .5s forwards}@keyframes hit{to{transform:translate(20px,120px) rotate(540deg);opacity:0}}@keyframes bob{50%{transform:translateY(-16px)}}@keyframes jump{from{transform:translateX(-80px)}50%{transform:translate(-40px,-60px) rotate(-15deg)}}
-.truck{position:absolute;font-size:64px;top:-80px;animation:truck .65s linear both}@keyframes truck{to{transform:translateY(300px)}}
+.lobby .t-crash{background:linear-gradient(135deg,#a85a09,#e0a11b)}
+.sky{position:relative;height:260px;border-radius:22px;overflow:hidden;background:linear-gradient(#071238,#2a4f9a);border:2px solid #7fb4ee}
+#plane{position:absolute;left:4%;bottom:6%;font-size:52px;line-height:1}#multi{position:absolute;top:16px;left:0;right:0;text-align:center;font-size:52px}
+.sky.dead{background:linear-gradient(#3b0a18,#8a2440)}.sky.dead #multi{color:#ff9aa8}.hist{display:flex;gap:6px;overflow-x:auto;margin:10px 0}.hist span{background:var(--card);padding:5px 9px;border-radius:12px;white-space:nowrap}
 .stake,.levels{margin-top:10px}.stake input{flex:2;width:0}.levels button{padding:10px 2px;font-size:13px}.levels .on{background:#655bd8}.go{background:linear-gradient(90deg,#536dfe,#805ce8);color:#fff}
-@media(prefers-reduced-motion:reduce){#hen{animation:none}}
 .card{background:var(--card);border-radius:18px;padding:12px;margin:10px 0}.card h3{margin:0 0 10px}.card b{float:right}
-.chick{display:block}.walk .hen{height:64px}.lobby .menu .chick{width:58px;height:58px;align-self:flex-end}
 </style>
 </head>
 <body>
@@ -85,24 +78,23 @@ function go(p){if(busy)return;page=p;say('');draw()}
 function mult(k){let m=.95;for(let i=0;i<k;i++)m*=(25-i)/(25-mines-i);return m}
 function oops(){const b=document.createElement('div');b.className='bubble';b.setAttribute('role','alert');b.textContent='Ой, ти попав на міну! 💥';document.body.append(b);$('.grid').classList.add('shake');setTimeout(()=>b.remove(),2500);navigator.vibrate?.(200)}
 for(let i=0;i<18;i++){const f=document.createElement('i');f.className='flake';f.textContent='❄';f.setAttribute('aria-hidden','true');f.style.cssText=`left:${Math.random()*100}vw;font-size:${8+Math.random()*12}px;animation-duration:${7+Math.random()*8}s;animation-delay:-${Math.random()*15}s`;document.body.append(f)}
-const LV={easy:['Легка',.9],mid:['Середня',.8],hard:['Важка',.7],core:['Хардкор',.55]},STEPS=12;
-let lvl='mid',jg=null;
-const jm=k=>.95/LV[lvl][1]**k,jwin=()=>Math.floor(jg.bet*jm(jg.k));
-function drawJump(v){const on=jg&&!jg.over,k=jg?jg.k:0,from=Math.max(0,Math.min(k-1,STEPS-3));
-let road=`<div class="walk"><i>🌲</i><i class="hen">${k===0?'<span id="hen">'+HEN+'</span>':''}</i><i>⛔</i></div>`;
-for(let n=from+1;n<=from+3;n++)road+=`<div class="lane" data-lane="${n}"><i class="coin ${n<=k?'got':''}">${n<=k?'✓':'⭐'}</i><i class="hole">${n===k?'<span id="hen">'+HEN+'</span>':jg&&jg.dead===n?'<span>💥</span>':''}</i><b>×${jm(n).toFixed(2)}</b></div>`;
-v.innerHTML=`<h1>Джампер <small>v2</small></h1><div class="road">${road}</div>
-<div class="row stake"><input id="jbet" type="number" min="1" value="${bet}" aria-label="Ставка" ${on?'disabled':''}>${[['half','½'],['dbl','2×'],['max','МАКС']].map(x=>`<button data-st="${x[0]}" ${on?'disabled':''}>${x[1]}</button>`).join('')}</div>
-<div class="row levels">${Object.entries(LV).map(([key,l])=>`<button data-lv="${key}" class="${key===lvl?'on':''}" aria-pressed="${key===lvl}" ${on?'disabled':''}>${l[0]}</button>`).join('')}</div>
-${on?`<button class="big go" id="hop">Крок вперед</button><button class="big" id="cash" ${k?'':'disabled'}>Забрати ${k?jwin():jg.bet} ⭐</button>`:'<button class="big go" id="jstart">Почати гру</button>'}`}
-function cashJump(){record('jump',jm(jg.k));const w=jwin();S.bal+=w;jg.over=true;draw();say('Виграш '+w+' ⭐')}
-function hop(){busy=true;const n=jg.k+1,safe=Math.random()<LV[lvl][1];jg.k=n;draw();$('#hen').className='jump';
-if(safe){setTimeout(()=>{busy=false;if(n===STEPS)cashJump()},550);return}
-setTimeout(()=>{const t=document.createElement('span');t.className='truck';t.textContent='🚚';$(`[data-lane="${n}"]`).append(t)},500);
-setTimeout(()=>{$('#hen').className='hit'},800);
-setTimeout(()=>{busy=false;jg.k=n-1;jg.over=true;jg.dead=n;draw();bubble('Ой, курку збила машина! 🚚');navigator.vibrate?.(200)},1300)}
+let cr=null,hist=[];
+// шанс долетіти до ×N дорівнює 95/N %
+const crashPoint=()=>Math.max(1,Math.floor(95/(1-Math.random()))/100),flyM=()=>Math.floor(Math.exp((Date.now()-cr.t)*.00012)*100)/100;
 function bubble(text){const m=document.createElement('div');m.className='bubble';m.setAttribute('role','alert');m.textContent=text;document.body.append(m);setTimeout(()=>m.remove(),2500)}
-const HEN=`<svg class="chick" viewBox="0 0 64 64" width="58" height="58" aria-label="Курка"><path d="M10 22Q2 30 8 44L20 40Z" fill="#dfe3ea"/><path d="M24 52v9m-5 0h9M38 52v9m-5 0h10" stroke="#f08c00" stroke-width="3" fill="none"/><ellipse cx="29" cy="40" rx="22" ry="15" fill="#fff" stroke="#59606e" stroke-width="1.5"/><path d="M36 34L38 16Q48 8 56 18L52 38Z" fill="#fff"/><circle cx="47" cy="19" r="11" fill="#fff" stroke="#59606e" stroke-width="1.5"/><path d="M40 10q0-7 5-4 2-7 7-1 6-2 3 7Z" fill="#e5354b"/><path d="M57 17l7 4-7 4Z" fill="#ffad1f"/><path d="M55 25q4 9-3 8-2-4 0-8Z" fill="#e5354b"/><circle cx="50" cy="17" r="2.2" fill="#111"/><path d="M18 37q12-7 22 2-8 12-22-2Z" fill="#dfe3ea" stroke="#59606e"/></svg>`;
+function paint(m){const sky=$('#sky');if(!sky)return;const p=Math.min(1,Math.log(m)/Math.log(10));$('#multi').textContent='×'+m.toFixed(2);
+const pl=$('#plane');pl.style.left=4+p*74+'%';pl.style.bottom=6+p*56+'%';if(cr&&!cr.over&&!cr.cashed){const c=$('#cash');if(c)c.textContent='Забрати '+Math.floor(cr.bet*m)+' ⭐'}}
+function drawCrash(v){const fly=cr&&!cr.over,dead=cr&&cr.over;
+v.innerHTML=`<h1>Краш <small>v4</small></h1><div class="hist">${hist.map(x=>`<span>×${x.toFixed(2)}</span>`).join('')}</div>
+<div class="sky ${dead?'dead':''}" id="sky"><b id="multi"></b><span id="plane">${dead?'💥':'✈️'}</span></div>
+<div class="row stake"><input id="cbet" type="number" min="1" value="${bet}" aria-label="Ставка" ${fly?'disabled':''}>${[['half','½'],['dbl','2×'],['max','МАКС']].map(x=>`<button data-st="${x[0]}" ${fly?'disabled':''}>${x[1]}</button>`).join('')}</div>
+${fly?`<button class="big go" id="cash" ${cr.cashed?'disabled':''}>${cr.cashed?'Забрано ×'+cr.cashed.toFixed(2):'Забрати'}</button>`:'<button class="big go" id="cstart">Поставити та злетіти</button>'}`;
+paint(dead?cr.point:fly?flyM():1)}
+function endCrash(){clearInterval(cr.timer);cr.over=true;hist=[cr.point,...hist].slice(0,8);
+if(page==='crash'){draw();if(!cr.cashed)bubble('Літак впав на ×'+cr.point.toFixed(2)+' 💥')}}
+function startCrash(){if(cr&&!cr.over)return;if(bet>S.bal)return bubble('Не вистачає зірок. Натисни баланс угорі.');S.bal-=bet;S.spent+=bet;say('');
+cr={bet,point:crashPoint(),t:Date.now(),over:false,cashed:0};draw();cr.timer=setInterval(()=>{const m=flyM();if(m>=cr.point)endCrash();else paint(m)},50)}
+function cashCrash(){if(!cr||cr.over||cr.cashed)return;const m=flyM();if(m>=cr.point)return endCrash();cr.cashed=m;const w=Math.floor(cr.bet*m);S.bal+=w;record('crash',m);draw();say('Виграш '+w+' ⭐')}
 const CHANNEL=''; // юзернейм каналу без @
 const BOT=''; // юзернейм бота без @
 let tab='up',srv={},ranks={};
@@ -122,7 +114,7 @@ if(!done[id])locked=true;
 return`<div class="card"><h3>${i+1}. ${name} · +${r} ⭐</h3>${a}</div>`}).join('')}
 setInterval(()=>{const el=$('#timer');if(!el)return;const left=S.wait-Date.now();if(left>0)el.textContent='Спробувати знову через '+clock(left);else draw()},500);
 function claim(id){const r=TASKS.find(t=>t[0]===id)[2];S.done=S.done||{};if(S.done[id])return;S.done[id]=1;S.bal+=r;draw();say('+'+r+' ⭐')}
-const TABS={up:'Апгрейд',mines:'Міни',jump:'Джампер'};
+const TABS={up:'Апгрейд',mines:'Міни',crash:'Краш'};
 function drawTop(v){const list=ranks[tab]||[],mine=(S.best||{})[tab],esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 v.innerHTML=`<h1>Лідерборд</h1><div class="row levels">${Object.entries(TABS).map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}</div><p>${tab==='up'?'Найвдаліші апгрейди: у скільки разів приз дорожчий за ставку.':'Найбільший забраний множник.'}</p>
 ${list.length?list.map((x,i)=>`<div class="card">${i+1}. ${esc(x[0])} <b>×${(+x[1]).toFixed(2)}</b></div>`).join(''):'<p>Спільний рейтинг з’явиться після запуску сервера.</p>'}<div class="card">Твій рекорд: ${mine?'×'+mine:'ще немає'}</div>`}
@@ -137,7 +129,7 @@ if(id==='m4')return S.m4?claim(id):say('Спершу забери в мінах 
 call('/visit',{best:S.best||{}}).then(j=>{if(id==='sub'?j.sub:j.friends>0)claim(id);else say(id==='sub'?'Підписку не знайдено':'Друг ще не зайшов')}).catch(()=>say('Перевірка запрацює після запуску сервера'))});
 function draw(){
 const v=$('#view');save();
-if(page==='home')v.innerHTML=`<h1>Головна</h1><div class="lobby">${[['mines','Міни','💣','wide'],['case','Кейси','🧰',''],['up','Апгрейд','💎',''],['jump','Джампер',HEN,'wide']].map(a=>`<button class="menu ${a[3]} t-${a[0]}" data-go="${a[0]}">${a[1]}<span>${a[2]}</span></button>`).join('')}</div>`;
+if(page==='home')v.innerHTML=`<h1>Головна</h1><div class="lobby">${[['mines','Міни','💣','wide'],['case','Кейси','🧰',''],['up','Апгрейд','💎',''],['crash','Краш','✈️','wide']].map(a=>`<button class="menu ${a[3]} t-${a[0]}" data-go="${a[0]}">${a[1]}<span>${a[2]}</span></button>`).join('')}</div>`;
 if(page==='mines'){const on=game&&!game.over,k=game?game.open.length:0;
 v.innerHTML=`<h1>Міни</h1><div>Наступний множник: ${on?mult(k+1).toFixed(2):mult(1).toFixed(2)}x</div><div class="grid">${[...Array(25)].map((_,i)=>{const o=game&&game.open.includes(i),b=game&&game.over&&game.bombs.includes(i);const age=o?Date.now()-game.at[i]:0;return`<button data-cell="${i}" class="${o?'safe':b&&game.hit===i?'boom':''}" aria-label="Клітинка ${i+1}">${b?'💣':o?`<span class="star ${age<2000?'spin':''}" style="animation-delay:-${age}ms">⭐</span>`:'•'}</button>`}).join('')}</div>
 <div class="row"><label>Ставка ⭐<br><input id="bet" type="number" min="1" value="${bet}" ${on?'disabled':''} style="width:100%"></label><label>Міни<br><select id="mines" ${on?'disabled':''} style="width:100%">${[3,5,7,10].map(n=>`<option ${n==mines?'selected':''}>${n}</option>`).join('')}</select></label></div>
@@ -157,7 +149,7 @@ ${src==='stars'?`<div class="dial"><output id="sv">${val} ⭐</output><input id=
 if(page==='plus')v.innerHTML=`<h1>Поповнення</h1><p>Ігрові зірки можна отримати в безкоштовному кейсі або за промокодом.</p><button class="big" data-pick="free">Безкоштовний кейс</button><button class="big" data-go="inv">Ввести промокод</button><p>Добровільна підтримка автора справжніми Stars. Ігрових зірок, призів чи переваг не дає.</p><button class="big" id="tip">Підтримати на 10 Stars</button><button class="big" data-go="rules">Умови та конфіденційність</button>`;
 if(page==='tasks')drawTasks(v);
 if(page==='top')drawTop(v);
-if(page==='jump')drawJump(v);
+if(page==='crash')drawCrash(v);
 if(page==='rules')v.innerHTML=`<button data-go="plus">Назад</button><h1>Умови та конфіденційність</h1>
 <h3>Ігрові зірки та подарунки</h3><p>Це віртуальні ігрові предмети без грошової вартості. Їх не можна купити за Telegram Stars, вивести чи обміняти на справжні подарунки.</p>
 <h3>Підтримка автора</h3><p>Оплата Telegram Stars є добровільним внеском і не дає ігрових зірок, призів чи переваг. Щодо оплати та повернення напишіть боту /paysupport.</p>
@@ -170,7 +162,7 @@ $('#sv').textContent=stake+' ⭐';$('#ch').textContent='Шанс '+(ch*100).toFi
 function burst(won){const m=document.createElement('div');m.className='bubble'+(won?' win':'');m.textContent=won?'Апгрейд вдався! 🎉':'Не пощастило 💨';document.body.append(m);setTimeout(()=>m.remove(),2500);
 if(won)for(let i=0;i<30;i++){const c=document.createElement('i');c.className='confetti';c.textContent=['⭐','✨','❄','🎉'][i%4];c.style.cssText=`--x:${rnd(360)-180}px;--y:${rnd(400)-250}px`;document.body.append(c);setTimeout(()=>c.remove(),1500)}}
 document.addEventListener('change',e=>{const t=e.target;
-if(t.id==='jbet')bet=Math.max(1,Math.floor(+t.value)||1);
+if(t.id==='cbet')bet=Math.max(1,Math.floor(+t.value)||1);
 if(t.id==='bet')bet=Math.max(1,Math.floor(+t.value)||1);
 if(t.id==='mines'){mines=+t.value;game=null;draw()}
 if(t.id==='target'){target=t.value;draw()}
@@ -179,11 +171,9 @@ if(t.id==='stake'){stake=Math.max(1,Math.floor(+t.value)||1);draw()}});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;const d=b.dataset;
 if(d.go)return go(d.go);
 if(d.pick){picked=d.pick;return go('open')}
-if(d.lv){lvl=d.lv;jg=null;return draw()}
 if(d.st){bet=Math.max(1,d.st==='half'?Math.floor(bet/2):d.st==='dbl'?bet*2:S.bal);return draw()}
-if(b.id==='jstart'){if(bet>S.bal)return bubble('Не вистачає зірок. Натисни баланс угорі.');S.bal-=bet;S.spent+=bet;jg={bet,k:0,over:false};say('');return draw()}
-if(b.id==='hop'&&jg&&!jg.over)return hop();
-if(b.id==='cash'&&jg&&!jg.over&&jg.k)return cashJump();
+if(b.id==='cstart')return startCrash();
+if(b.id==='cash')return cashCrash();
 if(b.id==='bal'){return go('plus')}
 if(b.id==='play'){
  if(game&&!game.over){record('mines',mult(game.open.length));const w=Math.floor(game.bet*mult(game.open.length));S.bal+=w;game.over=true;say('Виграш '+w+' ⭐')}
